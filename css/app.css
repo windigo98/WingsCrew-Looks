@@ -638,6 +638,16 @@ body.in-studio.sheet-open .toast {
   position: absolute;
   pointer-events: none;
 }
+/* The beard sits on the picture itself (sized to the photo, under the hair overlay). */
+.beard-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+.beard-overlay[hidden] { display: none; }
+/* A turned or tilted head: beard and hair both wait for Show anyway. */
+.hair-stage.posed-off .beard-overlay { display: none; }
+.hair-beards .chip { flex: 0 0 auto; white-space: nowrap; }
+.hair-beard-note { margin-top: 2px; }
 .hair-overlay.pending { visibility: hidden; }
 .hair-overlay[hidden] { display: none; }
 .hair-pose-guard {

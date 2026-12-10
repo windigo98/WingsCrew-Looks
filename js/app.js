@@ -19,6 +19,7 @@ import {
   LOOK_MODELS,
   POSE_MESSAGE,
   defaultHairPlacement,
+  containRect,
   fitHairToFace,
   flattenHairCanvas,
   hairColorById,
@@ -32,9 +33,11 @@ import {
   poseGuard,
   recolorHairPixels,
   tintedHairCanvas,
-} from "./hair.js?v=20";
-import { detectFace, hairMask } from "./face-fit.js?v=20";
-import { mountMakeup, openMakeupLook } from "./makeup-screen.js?v=3";
+} from "./hair.js?v=21";
+import { detectFace, hairMask } from "./face-fit.js?v=21";
+import { BEARD_CHOICES, beardFor, beardStyleById } from "./beard.js?v=1";
+import { beardCanvasFor } from "./beard-view.js?v=1";
+import { mountMakeup, openMakeupLook } from "./makeup-screen.js?v=4";
 
 const NAV = [
   ["dress", "Dress", icon("dress")],
@@ -1699,7 +1702,9 @@ function openWishSheet(source) {
 
 function hairLabel(style, color) {
   const finish = hairFinishById(state.hair.finish);
-  return `${style.label} · ${color.label}${finish.id === "solid" ? "" : ` ${finish.label}`}`;
+  const beard = beardFor(hairAudienceId(style), state.hair.beardId);
+  const beardPart = beard === "none" ? "" : ` · ${beardStyleById(beard).label}`;
+  return `${style.label} · ${color.label}${finish.id === "solid" ? "" : ` ${finish.label}`}${beardPart}`;
 }
 
 function hairPhoto() {
@@ -1757,6 +1762,7 @@ function hairState() {
     modelId: hair.modelId || null,
     styleId: hair.styleId,
     colorId: hair.colorId,
+    beardId: beardStyleById(hair.beardId).id,
     x: hair.x,
     y: hair.y,
     scale: hair.scale,
@@ -1799,6 +1805,22 @@ function hairGroupId(style, audience) {
   return groups.some((item) => item.id === wanted) ? wanted : groups[0].id;
 }
 
+/** Only the men's set gets a beard. */
+function beardAllowedFor(audience) {
+  return beardFor(audience, "full") !== "none";
+}
+
+/** The Beard picker (men's set only): As is, Clean-Shaven, Light Stubble, Short Boxed Beard, Full Beard. */
+function beardPickerHtml(audience) {
+  if (!beardAllowedFor(audience)) return "";
+  const current = beardFor(audience, state.hair.beardId);
+  return `<h3>Beard</h3>
+    <div class="scroller hair-beards" role="group" aria-label="Beard">
+      ${BEARD_CHOICES.map((item) => `<button type="button" class="chip ${item.id === current ? "active" : ""}" data-action="hair-beard" data-id="${item.id}" aria-pressed="${item.id === current}">${escapeHtml(item.label)}</button>`).join("")}
+    </div>
+    <p class="hint hair-beard-note" id="beard-note">${escapeHtml(beardStyleById(current).note)} Uses the hair color picked above.</p>`;
+}
+
 function hairHtml() {
   const source = hairSource();
   const style = hairStyleById(state.hair.styleId);
@@ -1827,9 +1849,11 @@ function hairHtml() {
     <div class="scroller hair-finishes" role="group" aria-label="Color style">
       ${HAIR_FINISHES.map((item) => `<button type="button" class="chip ${item.id === hairFinishById(state.hair.finish).id ? "active" : ""}" data-action="hair-finish" data-id="${item.id}" aria-pressed="${item.id === hairFinishById(state.hair.finish).id}">${escapeHtml(item.label)}</button>`).join("")}
     </div>
+    ${beardPickerHtml(audience)}
     <p class="hair-name" id="hair-name">${escapeHtml(hairLabel(style, color))}</p>
     <div id="hair-stage" class="hair-stage" aria-label="Hair preview">
       ${source ? `<img class="hair-photo" id="hair-photo" alt="" src="${escapeHtml(source.src)}">` : `<p class="hair-empty">Add a photo, or pick a model.</p>`}
+      ${source && beardAllowedFor(audience) ? `<canvas id="beard-overlay" class="beard-overlay" aria-hidden="true" hidden></canvas>` : ""}
       ${isLook ? "" : `<div id="hair-overlay" class="hair-overlay"></div>`}
       ${source && !isLook ? `<span class="hair-badge">Approximate preview</span>` : ""}
       ${source && !isLook ? hairPoseGuardHtml(source) : ""}
@@ -2022,6 +2046,7 @@ function mountHairArt() {
     row.scrollLeft += offset - (row.clientWidth - chip.offsetWidth) / 2;
   }
   const source = hairSource();
+  mountBeard();
   if (source?.kind === "look") {
     mountLookColor(token, source, color);
     return;
@@ -2037,6 +2062,69 @@ function mountHairArt() {
     applyHairPoseGuard();
   }).catch((error) => showToast(error.message || "Could not draw that hair."));
   if (source && state.hair.fitFor !== `${source.key}|${style.id}`) autoFitHair({ quiet: true });
+}
+
+let beardToken = 0;
+/** The beard for the current picture, or null. Same drawing the stage shows, and what Save flattens. */
+async function currentBeard() {
+  const source = hairSource();
+  if (!source) return { canvas: null };
+  const style = hairStyleById(state.hair.styleId);
+  return beardCanvasFor({
+    src: source.src,
+    key: source.key,
+    audience: hairAudienceId(style),
+    beardId: state.hair.beardId,
+    color: hairColorById(state.hair.colorId),
+    own: source.kind === "photo",
+  });
+}
+
+/** Draw the beard over the picture on the stage (on this device, from the face landmarks). */
+async function mountBeard() {
+  const canvas = document.getElementById("beard-overlay");
+  if (!canvas) return;
+  const token = ++beardToken;
+  canvas.hidden = true;
+  const style = hairStyleById(state.hair.styleId);
+  const picked = beardFor(hairAudienceId(style), state.hair.beardId);
+  const source = hairSource();
+  if (!source) return;
+  if (picked === "none") {
+    if (source.kind === "look") setHairFitNote("A finished preview of this cut on a made-up model.", "fit");
+    return;
+  }
+  if (picked === "clean" && source.kind === "look") {
+    setHairFitNote("The models are already clean-shaven. Pick your own photo to see Clean-Shaven.", "fit");
+    return;
+  }
+  if (picked !== "clean") setHairFitNote(`Drawing the ${beardStyleById(picked).label.toLowerCase()}…`, "busy");
+  try {
+    const result = await currentBeard();
+    if (token !== beardToken || parseRoute().path !== "hair") return;
+    if (result.noFace) {
+      setHairFitNote("Couldn't spot a face for the beard. Try a front-facing photo.", "none");
+      return;
+    }
+    const stage = document.getElementById("hair-stage");
+    const live = document.getElementById("beard-overlay");
+    if (!stage || !live) return;
+    if (!result.canvas) {
+      setHairFitNote(picked === "clean" ? "Nothing to clean up here. Your face already looks clean-shaven." : "Couldn't draw the beard on this picture.", "fit");
+      return;
+    }
+    const fitted = containRect(stage.clientWidth, stage.clientHeight, result.canvas.width, result.canvas.height);
+    live.width = result.canvas.width;
+    live.height = result.canvas.height;
+    live.getContext("2d").drawImage(result.canvas, 0, 0);
+    Object.assign(live.style, { left: `${fitted.x}px`, top: `${fitted.y}px`, width: `${fitted.w}px`, height: `${fitted.h}px` });
+    live.hidden = false;
+    const turned = result.pose && poseGuard(result.pose).level !== "straight" && poseGuard(result.pose).level !== "unknown";
+    setHairFitNote(turned ? "Your head is turned or tilted a little, so the beard fit is rougher. A straight-on photo fits best." : source.kind === "look" ? "A finished preview of this cut on a made-up model." : picked === "clean" ? "Stubble softened on this device. It's an approximate preview." : "Beard drawn on this device. It's an approximate preview.", "fit");
+  } catch (error) {
+    if (token !== beardToken) return;
+    setHairFitNote("Couldn't draw the beard here.", "error");
+  }
 }
 
 function overlayOptions() {
@@ -2199,8 +2287,8 @@ function nudgeHair(what, dir) {
 }
 
 function resetHairPlacement() {
-  const { photoId, modelId, styleId, colorId } = state.hair;
-  state.hair = { ...defaultHairPlacement(), photoId, modelId, styleId, colorId, fitFor: "" };
+  const { photoId, modelId, styleId, colorId, beardId } = state.hair;
+  state.hair = { ...defaultHairPlacement(), photoId, modelId, styleId, colorId, beardId, fitFor: "" };
   setHairFitNote("");
   persistHair();
   render();
@@ -2214,6 +2302,23 @@ function useHairModel(id) {
   state.hair.fitFor = "";
   persistHair();
   render();
+}
+
+/** A model portrait with the beard drawn on, as a JPEG. */
+async function withBeard(blob, beardCanvas) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = await loadImage(url);
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth || image.width;
+    canvas.height = image.naturalHeight || image.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(beardCanvas, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => canvas.toBlob((out) => resolve(out || blob), "image/jpeg", 0.9));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 async function saveHairLook() {
@@ -2232,9 +2337,11 @@ async function saveHairLook() {
   const style = hairStyleById(state.hair.styleId);
   const color = hairColorById(state.hair.colorId);
   let previewBlob;
+  const beard = await currentBeard().then((result) => result.canvas).catch(() => null);
   if (source.kind === "look") {
     previewBlob = await recoloredLook(source.src, color).then((entry) => entry.blob)
       .catch(() => fetch(source.src).then((response) => response.blob()));
+    if (beard) previewBlob = await withBeard(previewBlob, beard);
   } else {
   const hairCanvas = await tintedHairCanvas(style, color, overlayOptions());
   const image = await loadImage(source.src);
@@ -2243,6 +2350,7 @@ async function saveHairLook() {
     photoWidth: image.naturalWidth || image.width,
     photoHeight: image.naturalHeight || image.height,
     hairCanvas,
+    beardCanvas: beard,
     placement: state.hair,
     stageWidth: stage.clientWidth,
     stageHeight: stage.clientHeight,
@@ -2600,6 +2708,19 @@ async function onClick(event) {
       });
       mountHairArt();
       persistHair();
+    } else if (action === "hair-beard") {
+      state.hair.beardId = beardStyleById(button.dataset.id).id;
+      document.querySelectorAll('[data-action="hair-beard"]').forEach((chip) => {
+        const on = chip.dataset.id === state.hair.beardId;
+        chip.classList.toggle("active", on);
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      const note = document.getElementById("beard-note");
+      if (note) note.textContent = `${beardStyleById(state.hair.beardId).note} Uses the hair color picked above.`;
+      const label = document.getElementById("hair-name");
+      if (label) label.textContent = hairLabel(hairStyleById(state.hair.styleId), hairColorById(state.hair.colorId));
+      persistHair();
+      mountBeard();
     } else if (action === "hair-finish") {
       state.hair.finish = hairFinishById(button.dataset.id).id;
       document.querySelectorAll('[data-action="hair-finish"]').forEach((chip) => {
