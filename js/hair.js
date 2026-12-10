@@ -304,6 +304,7 @@ export function defaultHairPlacement() {
     modelId: null,
     styleId: "bob",
     colorId: "black",
+    beardId: "none",
     x: 0.5,
     y: 0.45,
     scale: 1,
@@ -908,12 +909,13 @@ export async function tintedHairCanvas(styleEntry, color, { pushBack = false, co
   return canvas;
 }
 
-/** Flatten the photo and the hair into one JPEG. Browser only. */
+/** Flatten the photo, the beard (if any) and the hair into one JPEG. Browser only. */
 export async function flattenHairCanvas({
   photoImage,
   photoWidth,
   photoHeight,
   hairCanvas,
+  beardCanvas = null,
   placement,
   stageWidth,
   stageHeight,
@@ -932,6 +934,8 @@ export async function flattenHairCanvas({
   ctx.fillRect(0, 0, width, height);
   const fitted = containRect(width, height, photoWidth, photoHeight);
   ctx.drawImage(photoImage, fitted.x, fitted.y, fitted.w, fitted.h);
+  // The beard sits on the face, under the hair.
+  if (beardCanvas) ctx.drawImage(beardCanvas, fitted.x, fitted.y, fitted.w, fitted.h);
   const frame = hairFrame(width, height, placement);
   ctx.save();
   ctx.translate(frame.cx, frame.cy);
