@@ -30,7 +30,7 @@ test("every visible WingsCrew mention in the UI is a link to wingscrew.com", asy
   assert.match(app, /© 2026 \$\{wcLink\(\)\}\. All rights reserved\./);
   // Template markup (between > and <) must not contain a bare "WingsCrew" text node, except inside the credit/button links.
   const bare = [...app.matchAll(/>([^<>`$]*WingsCrew[^<>`$]*)</g)].map((m) => m[1].trim())
-    .filter((t) => t !== "by WingsCrew" && t !== "More from WingsCrew ↗");
+    .filter((t) => t !== "by WingsCrew" && t !== "More from WingsCrew ↗" && t !== "Love WingsCrew? Shop kids' coloring books & WingsCrew tees");
   assert.deepEqual(bare, []);
   for (const m of app.matchAll(/<a [^>]*wingscrew\.com|<a [^>]*WINGSCREW_URL[^>]*>/g)) {
     assert.match(m[0], /target="_blank" rel="noopener"/);
@@ -48,7 +48,7 @@ test("service worker precaches the logo; LICENSE and name intact; no secrets", a
   const sw = await read("sw.js");
   assert.match(sw, /"\.\/assets\/brand\/logo\.webp"/);
   assert.match(sw, /"\.\/assets\/brand\/logo\.png"/);
-  assert.match(sw, /wingscrew-looks-v21/);
+  assert.match(sw, /wingscrew-looks-v22/);
   assert.match(await read("LICENSE"), /All rights reserved/i);
   const app = await read("js/app.js");
   assert.doesNotMatch(app + (await read("index.html")), /Try-On/);

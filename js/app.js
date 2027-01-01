@@ -138,6 +138,10 @@ const ETSY_NOTICE = "The term 'Etsy' is a trademark of Etsy, Inc. This Applicati
 const STORE_REL = "sponsored noopener noreferrer";
 
 const WINGSCREW_URL = "https://wingscrew.com/";
+const SHOP_STRIP_KEY = "wcl-shop-strip-dismissed";
+const SHOP_STRIP_MS = 30 * 24 * 60 * 60 * 1000;
+const SHOP_BOOKS_URL = "https://wingscrew.com/printables/?utm_source=wingscrew-looks&utm_medium=app_banner";
+const SHOP_TEES_URL = "https://wingscrew-clothing.printify.me/collection/clean?utm_source=wingscrew-looks&utm_medium=app_banner";
 
 function wcLink(text = "WingsCrew") {
   return `<a class="wc-link" href="${WINGSCREW_URL}" target="_blank" rel="noopener">${text}</a>`;
@@ -153,6 +157,39 @@ function moreFromWingsCrewHtml() {
 
 function footerHtml({ more = true } = {}) {
   return `<footer class="legal">${more ? moreFromWingsCrewHtml() : ""}<p>© 2026 ${wcLink()}. All rights reserved.</p></footer>`;
+}
+
+function shopStripDismissed() {
+  try {
+    const at = Number(localStorage.getItem(SHOP_STRIP_KEY));
+    return Number.isFinite(at) && at > 0 && Date.now() - at < SHOP_STRIP_MS;
+  } catch {
+    return false;
+  }
+}
+
+function shopStripHtml() {
+  return `<aside class="shop-strip" id="shop-strip" aria-label="Shop WingsCrew" hidden>
+    <p>Love WingsCrew? Shop kids' coloring books & WingsCrew tees</p>
+    <div class="shop-strip-links">
+      <a href="${SHOP_BOOKS_URL}" target="_blank" rel="noopener">Coloring books</a>
+      <a href="${SHOP_TEES_URL}" target="_blank" rel="noopener">Tees</a>
+    </div>
+    <button type="button" class="shop-strip-close" data-action="dismiss-shop" aria-label="Dismiss shop banner">×</button>
+  </aside>`;
+}
+
+function syncShopStrip({ show = false } = {}) {
+  const strip = document.getElementById("shop-strip");
+  if (!strip) return;
+  strip.hidden = !show || shopStripDismissed();
+}
+
+function dismissShopStrip() {
+  try { localStorage.setItem(SHOP_STRIP_KEY, String(Date.now())); } catch { /* private mode */ }
+  const strip = document.getElementById("shop-strip");
+  if (strip) strip.hidden = true;
+  document.querySelector("#header .icon-btn")?.focus();
 }
 
 function storeAnchor(url, label, className) {
@@ -359,6 +396,7 @@ function renderShell() {
         <button type="button" class="teen-pill" data-action="go" data-route="friends" hidden>Teen</button>
         <button type="button" class="icon-btn" data-action="about" aria-label="About and privacy">i</button>
       </header>
+      ${shopStripHtml()}
       <main id="view"></main>
       <nav class="nav" id="nav">${NAV.map(([path, label, svg]) => `<button type="button" data-action="go" data-route="${path}">${svg}<span>${label}</span></button>`).join("")}</nav>
       <div id="toast" class="toast" hidden role="status"></div>
@@ -475,6 +513,7 @@ function render() {
   if (route.path === "parent") {
     header.hidden = true;
     nav.hidden = true;
+    syncShopStrip();
     document.body.classList.remove("onboarding");
     view.innerHTML = parentHtml(route.id);
     return;
@@ -482,6 +521,7 @@ function render() {
   if (route.path === "v") {
     header.hidden = true;
     nav.hidden = true;
+    syncShopStrip();
     document.body.classList.remove("onboarding");
     document.body.dataset.route = "v";
     view.innerHTML = publicVoteHtml(route.id);
@@ -493,6 +533,7 @@ function render() {
   const teenPill = header.querySelector(".teen-pill");
   if (teenPill) teenPill.hidden = !onboarded || !isTeen(state.profile);
   document.body.classList.toggle("onboarding", !onboarded);
+  syncShopStrip({ show: onboarded });
   if (state.error) {
     view.innerHTML = `<section class="empty"><h2>Can't store photos here</h2><p class="lede">${escapeHtml(state.error)} Try a regular Safari or Chrome tab.</p>${footerHtml()}</section>`;
     return;
@@ -2554,6 +2595,7 @@ async function onClick(event) {
   const action = button.dataset.action;
   try {
     if (action === "go") go(button.dataset.route);
+    else if (action === "dismiss-shop") dismissShopStrip();
     else if (action === "hair-style") {
       state.hair.styleId = button.dataset.id;
       const picked = hairStyleById(button.dataset.id);
