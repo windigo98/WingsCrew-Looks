@@ -156,7 +156,7 @@ function moreFromWingsCrewHtml() {
 }
 
 function footerHtml({ more = true } = {}) {
-  return `<footer class="legal">${more ? moreFromWingsCrewHtml() : ""}<p>© 2026 ${wcLink()}. All rights reserved.</p></footer>`;
+  return `<footer class="legal">${more ? moreFromWingsCrewHtml() : ""}<p>© 2027 ${wcLink()}. All rights reserved.</p></footer>`;
 }
 
 function shopStripDismissed() {

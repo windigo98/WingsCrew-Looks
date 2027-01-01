@@ -1,11 +1,11 @@
-const CACHE = "wingscrew-looks-v22";
+const CACHE = "wingscrew-looks-v23";
 
 const PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/app.css?v=19",
-  "./js/app.js?v=22",
+  "./js/app.js?v=23",
   "./js/hair.js?v=20",
   "./js/face-fit.js?v=20",
   "./css/makeup.css?v=2",
