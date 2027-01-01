@@ -151,11 +151,11 @@ test("service worker precaches the app at v21 and caches portraits as they're vi
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
   const fit = await readFile(new URL("../js/face-fit.js", import.meta.url), "utf8");
-  assert.match(sw, /wingscrew-looks-v21/);
-  assert.match(sw, /app\.js\?v=21/);
+  assert.match(sw, /wingscrew-looks-v22/);
+  assert.match(sw, /app\.js\?v=22/);
   assert.match(sw, /hair\.js\?v=20/);
   assert.match(sw, /face-fit\.js\?v=20/);
-  assert.match(html, /app\.js\?v=21/);
+  assert.match(html, /app\.js\?v=22/);
   assert.match(app, /hair\.js\?v=20/);
   assert.match(app, /face-fit\.js\?v=20/);
   assert.match(fit, /hair\.js\?v=20/);
@@ -606,9 +606,9 @@ test("v21: service worker, page and imports all move together so phones get the 
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
   const screen = await readFile(new URL("../js/makeup-screen.js", import.meta.url), "utf8");
   // A new cache name clears the old portraits cached on the phone.
-  assert.match(sw, /const CACHE = "wingscrew-looks-v21"/);
-  assert.match(html, /css\/app\.css\?v=18/);
-  assert.match(sw, /"\.\/css\/app\.css\?v=18"/);
+  assert.match(sw, /const CACHE = "wingscrew-looks-v22"/);
+  assert.match(html, /css\/app\.css\?v=19/);
+  assert.match(sw, /"\.\/css\/app\.css\?v=19"/);
   assert.match(app, /makeup-screen\.js\?v=3/);
   assert.match(sw, /"\.\/js\/makeup-screen\.js\?v=3"/);
   assert.match(screen, /hair\.js\?v=20/);
