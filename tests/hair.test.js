@@ -151,11 +151,11 @@ test("service worker precaches the app at v21 and caches portraits as they're vi
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
   const fit = await readFile(new URL("../js/face-fit.js", import.meta.url), "utf8");
-  assert.match(sw, /wingscrew-looks-v22/);
-  assert.match(sw, /app\.js\?v=22/);
+  assert.match(sw, /wingscrew-looks-v23/);
+  assert.match(sw, /app\.js\?v=23/);
   assert.match(sw, /hair\.js\?v=20/);
   assert.match(sw, /face-fit\.js\?v=20/);
-  assert.match(html, /app\.js\?v=22/);
+  assert.match(html, /app\.js\?v=23/);
   assert.match(app, /hair\.js\?v=20/);
   assert.match(app, /face-fit\.js\?v=20/);
   assert.match(fit, /hair\.js\?v=20/);
@@ -331,7 +331,7 @@ test("app name and footer stay put", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
   assert.doesNotMatch(html, /Try-On/i);
-  assert.match(app, /© 2026 \$\{wcLink\(\)\}\. All rights reserved\./);
+  assert.match(app, /© 2027 \$\{wcLink\(\)\}\. All rights reserved\./);
   assert.match(app, /Pick a model/);
   assert.doesNotMatch(app, /sample-face\.svg|Use a sample face/);
 });
@@ -606,7 +606,7 @@ test("v21: service worker, page and imports all move together so phones get the 
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
   const screen = await readFile(new URL("../js/makeup-screen.js", import.meta.url), "utf8");
   // A new cache name clears the old portraits cached on the phone.
-  assert.match(sw, /const CACHE = "wingscrew-looks-v22"/);
+  assert.match(sw, /const CACHE = "wingscrew-looks-v23"/);
   assert.match(html, /css\/app\.css\?v=19/);
   assert.match(sw, /"\.\/css\/app\.css\?v=19"/);
   assert.match(app, /makeup-screen\.js\?v=3/);

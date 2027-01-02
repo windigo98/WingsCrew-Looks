@@ -27,7 +27,7 @@ test("header shows a small 'by WingsCrew' credit with the logo and a png fallbac
 test("every visible WingsCrew mention in the UI is a link to wingscrew.com", async () => {
   const app = await read("js/app.js");
   assert.match(app, /function wcLink\(text = "WingsCrew"\) \{\s*return `<a class="wc-link" href="\$\{WINGSCREW_URL\}" target="_blank" rel="noopener">/);
-  assert.match(app, /© 2026 \$\{wcLink\(\)\}\. All rights reserved\./);
+  assert.match(app, /© 2027 \$\{wcLink\(\)\}\. All rights reserved\./);
   // Template markup (between > and <) must not contain a bare "WingsCrew" text node, except inside the credit/button links.
   const bare = [...app.matchAll(/>([^<>`$]*WingsCrew[^<>`$]*)</g)].map((m) => m[1].trim())
     .filter((t) => t !== "by WingsCrew" && t !== "More from WingsCrew ↗" && t !== "Love WingsCrew? Shop kids' coloring books & WingsCrew tees");
@@ -48,7 +48,7 @@ test("service worker precaches the logo; LICENSE and name intact; no secrets", a
   const sw = await read("sw.js");
   assert.match(sw, /"\.\/assets\/brand\/logo\.webp"/);
   assert.match(sw, /"\.\/assets\/brand\/logo\.png"/);
-  assert.match(sw, /wingscrew-looks-v22/);
+  assert.match(sw, /wingscrew-looks-v23/);
   assert.match(await read("LICENSE"), /All rights reserved/i);
   const app = await read("js/app.js");
   assert.doesNotMatch(app + (await read("index.html")), /Try-On/);
@@ -61,7 +61,7 @@ test("About has one More-from button and every sheet has a Close control", async
   assert.equal((about.match(/moreFromWingsCrewHtml\(\)/g) || []).length, 1);
   assert.match(about, /footerHtml\(\{ more: false \}\)/);
   assert.match(about, /data-sheet-close>Done</);
-  assert.match(about, /© 2026|footerHtml/);
+  assert.match(about, /© 2027|footerHtml/);
   assert.match(app, /function openSheet[^]*?<button type="button" class="sheet-close" data-sheet-close aria-label="Close">✕<\/button>/);
   assert.match(app, /closest\("\[data-sheet-close\]"\)\) \{\s*closeSheet\(\)/);
   assert.match(app, /event\.key === "Escape"[^]*?closeSheet\(\)/);

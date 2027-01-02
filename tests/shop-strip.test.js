@@ -28,6 +28,6 @@ test("Shop WingsCrew strip: copy, clean-collection links, close control, 30-day 
   assert.match(css, /\.shop-strip \{/);
   assert.match(css, /\.shop-strip\[hidden\]/);
   assert.match(css, /\.shop-strip p \{[^}]*text-wrap: pretty/);
-  assert.match(app, /© 2026 \$\{wcLink\(\)\}\. All rights reserved\./);
+  assert.match(app, /© 2027 \$\{wcLink\(\)\}\. All rights reserved\./);
   assert.match(app, /<footer class="legal">\$\{more \? moreFromWingsCrewHtml\(\) : ""\}/);
 });
